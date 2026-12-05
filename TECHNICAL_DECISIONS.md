@@ -42,17 +42,12 @@ Each section records the problem, the options considered, the choice, and the tr
 Prototype uses Token auth for API because it is a single DRF import and provides a clean demonstration. Production would move to JWT with short-lived access tokens, refresh rotation, and per-country service tokens for the aggregator.
 
 
-## Roles
+### Roles — UserProfile over custom User
 
-| Option                      | Flexibility      | Simplicity | Decision                                            |
-| --------------------------- | ---------------- | ---------- | --------------------------------------------------- |
-| `role` field with choices   | Fixed to 3 roles | High       | **Chosen**                                          |
-| Django Groups + permissions | Extensible       | Medium     | Rejected: over-engineering for a fixed role model   |
-| Separate Role model + M2M   | Most flexible    | Low        | Rejected: complexity without a current use case     |
+The starter ships default `auth.User` with admin-applied migrations possible at clone time. Swapping `AUTH_USER_MODEL` post-migrate requires a multi-step migration with foreign-key churn, consuming budget that is better spent on isolation correctness and test coverage.
 
-
-Roles: `LEP_ADMIN`, `COUNTRY_ADMIN`, `COUNTRY_OFFICER`. Enforced by a `CheckConstraint`-style validation that non-LEP roles must have a country.
-
+`UserProfile` (1:1 to `auth.User`) carries role and country.
+`accounts.utils` centralizes role/country access so if the project later migrates to a custom `AbstractUser` (the Django-recommended greenfield choice), only `accounts/utils.py` changes.
 
 ## Country customization
 
