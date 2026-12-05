@@ -72,4 +72,27 @@ class OperationalRecordSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"district": "Required in this country."}
             )
+
+        # Composite uniqueness is enforced by the database. DRF will not
+        # build its automatic UniqueTogetherValidator here because
+        # `country` is read-only for scoped roles, so without this check a
+        # duplicate submission would surface as an unhandled IntegrityError
+        # (500) instead of a field error. The constraint remains the real
+        # guard -- this only turns the common case into a 400.
+        reference = attrs.get("beneficiary_reference")
+        if country is not None and reference:
+            duplicates = OperationalRecord.objects.filter(
+                country=country, beneficiary_reference=reference
+            )
+            if self.instance is not None:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError(
+                    {
+                        "beneficiary_reference": (
+                            "A record with this reference already exists "
+                            "in this country."
+                        )
+                    }
+                )
         return attrs
