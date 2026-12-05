@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}Central dashboard | VE Operations{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Central dashboard</h1>
+<p>Total beneficiaries across all countries: <strong>{{ total }}</strong></p>
+<table class="table table-striped">
+  <thead>
+    <tr><th>Country</th><th>Total</th><th>Active</th><th>Graduated</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.country__name }} ({{ row.country__code }})</td>
+      <td>{{ row.total }}</td>
+      <td>{{ row.active }}</td>
+      <td>{{ row.graduated }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="text-muted">No records yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
