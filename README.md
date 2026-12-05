@@ -1,33 +1,37 @@
 # LEP Multi-Country Platform
 
-Centralized operations platform for Let's End Poverty (LEP). Supports country-level operations in **Westeros**, **Essos**, and **Ulthos** with an HQ-level consolidated dashboard and a scoped REST API for the central-to-country communication path.
-
+Centralized operations platform for Let's End Poverty (LEP). Supports
+country-level operations in **Westeros**, **Essos**, and **Ulthos**
+with an HQ-level consolidated dashboard and a scoped REST API for the
+central-to-country communication path.
 
 ## Architecture at a glance
 
-Shared-schema multi-tenancy on PostgreSQL with row-level isolation enforced in a single `CountryScopedQuerySet.for_user()` method. LEP Administrators see across countries; Country Administrators and Country Officers are strictly scoped to their assigned country.
+Shared-schema multi-tenancy with row-level isolation enforced in a
+single `CountryScopedQuerySet.for_user()` method. LEP Administrators
+see across countries; Country Administrators and Country Officers are
+strictly scoped to their assigned country.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and the production deployment story, and [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) for the options analysis behind every significant choice.
-
+See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and the production
+deployment story, and [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)
+for the options analysis behind every significant choice.
 
 ## Stack
 
-- pip
-- SQLite is configured for local development. You may change to PostgreSQL and document the setup.
 - Python 3.12
 - Django 5.2
 - Django REST Framework
-- PostgreSQL 16 (via Docker Compose)
+- **Local dev:** SQLite (starter default — zero external dependencies)
+- **Staging / production:** PostgreSQL 16 via Docker Compose
 - Bootstrap 5 (provided in starter)
-- `django-filter`, `django-environ`
-
+- `django-filter`, `django-environ`, `psycopg2-binary`
+- `TIME_ZONE = "Africa/Kigali"` (preserved from starter)
 
 ## Prerequisites
 
-- Python 3.10 or newer
-- Docker (for PostgreSQL)
+- Python 3.12 or newer
+- Docker (optional — only needed for Postgres parity via `docker-compose.yml`)
 - Git
-
 
 ## Quick start
 
@@ -44,7 +48,6 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 
-docker compose up -d                 # PostgreSQL on :5432
 cp .env.example .env                 # then edit SECRET_KEY
 
 python manage.py migrate
@@ -55,25 +58,7 @@ python manage.py runserver
 Open http://127.0.0.1:8000/
 
 
-## Demo credentials
-Username	    Role	                Country	        Password
-lep_admin	    LEP Administrator	    —	            demo-pass-123
-wes_admin	    Country Admin	        Westeros	    demo-pass-123
-wes_officer	    Country Officer	        Westeros	    demo-pass-123
-ess_officer	    Country Officer	        Essos	        demo-pass-123
-
-
-## Environment variables
-
-Variable	        Required    Description
-SECRET_KEY	        yes	        Django secret key
-DEBUG	            no	        True/False, default False in base settings
-ALLOWED_HOSTS	    no	        Comma-separated hostnames
-DATABASE_URL	    es	        postgres://user:pass@host:port/db
-SECURE_SSL_REDIRECT	no	        Production-only, default True in prod.py
-
-
-## Docker Compose
+## Optional Docker Compose
 
 PostgreSQL 16 is provisioned via docker-compose.yml. Common commands:
 
@@ -87,6 +72,24 @@ PostgreSQL 16 is provisioned via docker-compose.yml. Common commands:
 
 The named volume pgdata persists data between down/up cycles. Use down -v when you need a clean database (e.g., after a schema change during development).
 
+
+# Environment variables
+
+The project preserves the starter's DJANGO_-prefixed names so existing .env files continue to work.
+
+Variable	                Required	Description
+DJANGO_SECRET_KEY	        yes	        Django secret key (default: dev-only placeholder)
+DJANGO_DEBUG	            no	        True/False; dev.py forces True
+DJANGO_ALLOWED_HOSTS	    no	        Comma-separated; default 127.0.0.1,localhost
+DJANGO_DATABASE_URL	        no	    postgres://user:pass@host:port/db; unset = SQLite
+DJANGO_SECURE_SSL_REDIRECT	no	    Production-only; default True in prod.py
+
+# Demo credentials
+Username	    Role	            Country	    Password
+lep_admin	    LEP Administrator	—	        demo-pass-123
+wes_admin	    Country Admin	    Westeros	demo-pass-123
+wes_officer	    Country Officer	    Westeros	demo-pass-123
+ess_officer	    Country Officer	    Essos	    demo-pass-123
 
 ## Tests
 
@@ -103,4 +106,4 @@ Base path: /api/v1/. Token auth via POST /api/v1/auth/token/(username + password
 
 ## Deployment
 
-The prototype runs as a single deployment with logical isolation. Production target — documented but not built here — is one Django instance per country with a central aggregator pulling each country's API over HTTPS with scoped service tokens. See [ARCHITECTURE.md](ARCHITECTURE.md).
+See [ARCHITECTURE.md#production-deployment-target](ARCHITECTURE.md#production-deployment-target).
