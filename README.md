@@ -1,18 +1,39 @@
-# LEP Multi-Country Platform - Starter Project
+# LEP Multi-Country Platform
 
-This is a small Django + Bootstrap starter application for the Full-Stack Engineer assessment.
+Centralized operations platform for Let's End Poverty (LEP). Supports country-level operations in **Westeros**, **Essos**, and **Ulthos** with an HQ-level consolidated dashboard and a scoped REST API for the central-to-country communication path.
 
-The UI is intentionally minimal. **Visual design is not a major assessment criterion.** Spend your time on architecture, multi-tenancy, database design, API design, security, tests, Git workflow, and technical documentation.
 
-## 1. Requirements
+## Architecture at a glance
 
-- Python 3.10+
+Shared-schema multi-tenancy on PostgreSQL with row-level isolation enforced in a single `CountryScopedQuerySet.for_user()` method. LEP Administrators see across countries; Country Administrators and Country Officers are strictly scoped to their assigned country.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and the production deployment story, and [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) for the options analysis behind every significant choice.
+
+
+## Stack
+
 - pip
 - SQLite is configured for local development. You may change to PostgreSQL and document the setup.
+- Python 3.12
+- Django 5.2
+- Django REST Framework
+- PostgreSQL 16 (via Docker Compose)
+- Bootstrap 5 (provided in starter)
+- `django-filter`, `django-environ`
 
-## 2. Run locally
+
+## Prerequisites
+
+- Python 3.10 or newer
+- Docker (for PostgreSQL)
+- Git
+
+
+## Quick start
 
 ```bash
+git clone <repo> lep-platform && cd lep-platform
+
 python -m venv .venv
 
 # Windows
@@ -22,115 +43,64 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
+
+docker compose up -d                 # PostgreSQL on :5432
+cp .env.example .env                 # then edit SECRET_KEY
+
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py seed_demo           # idempotent: countries, configs, users, sample records
 python manage.py runserver
 ```
 
 Open http://127.0.0.1:8000/
 
-The starter includes a basic login page and a placeholder dashboard. Sign in using the superuser account you create.
 
-## 3. What is already provided
+## Demo credentials
+Username	    Role	                Country	        Password
+lep_admin	    LEP Administrator	    —	            demo-pass-123
+wes_admin	    Country Admin	        Westeros	    demo-pass-123
+wes_officer	    Country Officer	        Westeros	    demo-pass-123
+ess_officer	    Country Officer	        Essos	        demo-pass-123
 
-- Django project and app structure.
-- Basic Bootstrap layout and navigation.
-- Django authentication login/logout.
-- Placeholder dashboard with illustrative country cards.
-- A basic health-check page.
-- A small starter test.
-- SQLite configuration for quick local setup.
 
-## 4. What you are expected to design and implement
+## Environment variables
 
-The following are intentionally **not implemented**:
+Variable	        Required    Description
+SECRET_KEY	        yes	        Django secret key
+DEBUG	            no	        True/False, default False in base settings
+ALLOWED_HOSTS	    no	        Comma-separated hostnames
+DATABASE_URL	    es	        postgres://user:pass@host:port/db
+SECURE_SSL_REDIRECT	no	        Production-only, default True in prod.py
 
-- Country / tenant data model and tenant isolation.
-- User-to-country assignments and role/permission model.
-- Operational records and country-specific configurations.
-- VE central dashboard data aggregation.
-- REST API endpoints and API documentation.
-- API authentication strategy beyond the starter's browser login.
-- Rate limiting, throttling, abuse prevention, and security hardening.
-- Production deployment architecture.
 
-You may restructure or replace parts of the starter if you can explain why. Do not treat the existing project structure as a required architecture.
+## Docker Compose
 
-## 5. Business context
+PostgreSQL 16 is provisioned via docker-compose.yml. Common commands:
 
-Let's End Poverty (LEP) operates in Westeros, Essos, and Ulthos. The platform should support country-level operations while allowing a central LEP team to view consolidated information.
+```bash
+    docker compose up -d              # start Postgres in the background
+    docker compose ps                 # confirm health
+    docker compose logs -f db         # follow logs
+    docker compose down               # stop (data persists in named volume)
+    docker compose down -v            # stop AND delete data (fresh start)
+```
 
-For the assessment, use these illustrative figures only:
+The named volume pgdata persists data between down/up cycles. Use down -v when you need a clean database (e.g., after a schema change during development).
 
-| Country | Illustrative beneficiary count |
-|---|---:|
-| Westeros  | 120 |
-| Essos | 85 |
-| Ulthos | 95 |
 
-These figures are placeholders for the UI, not persisted business data. Your implementation should decide how operational data is represented and retrieved.
+## Tests
 
-Suggested initial operational record fields (you may justify changes):
+```bash
+    python manage.py test
+```
 
-- Beneficiary name or reference
-- Country
-- District
-- Program
-- Status
-- Registration date
+Test suite covers the permission matrix, cross-country denial, throttling, validation, and error-leak regressions. See [API.md](API.md) for the endpoint contract being verified.
 
-Suggested user roles to consider:
 
-- LEP Administrator: authorized to view information across all countries.
-- Country Administrator: manages users and records for an assigned country.
-- Country Officer: accesses permitted records for their assigned country.
+## API
+Base path: /api/v1/. Token auth via POST /api/v1/auth/token/(username + password → {"token": "..."}). Session auth also supported for the UI. Full contract in [API.md](API.md).
 
-You may propose a different role model if you document the reasoning.
 
-## 6. API expectations
+## Deployment
 
-Implement and document APIs that provide at least the following capabilities. You may adjust URL patterns and response formats, but explain your choices.
-
-| Capability | Expected behaviour |
-|---|---|
-| List countries | Return only countries the authenticated user is allowed to see. |
-| Country details | Return details for a country, subject to authorization. |
-| Central dashboard | Return consolidated operational statistics for authorized LEP users. |
-| Country dashboard | Return statistics for one country, subject to authorization. |
-| List operational records | Support appropriate filtering and pagination. |
-| Create operational record | Validate input and enforce country-level permissions. |
-
-At least two endpoints must be functional. A stronger submission will implement the core capabilities above and include at least 30% cooverage tests.
-
-## 7. Required documentation
-
-Add these files (or equivalent documentation):
-
-- `ARCHITECTURE.md`: architecture diagram and explanation of multi-tenancy, country customization, and central aggregation.
-- `TECHNICAL_DECISIONS.md`: important choices, alternatives considered, and trade-offs.
-- `API.md`: endpoints, authentication, permissions, example requests/responses, errors, and rate limits.
-- Database ER diagram or schema documentation.
-- Update this README with any additional setup, environment variables, and deployment instructions.
-
-## 8. Git expectations
-
-Clone the starter app and work using your personal git repo. Commit changes incrementally using clear messages that describe the change. Do not squash your work into one final commit.
-
-Note: Your commit history is part of the assessment. It should reflect your actual development process.
-
-## 9. Scope and time
-
-- Complete the assessment within 2 days of receiving it.
-- The application is not expected to be production-ready.
-- The Bootstrap UI is provided as a convenience. **UI polish and visual design carry little weight in the evaluation.**
-- Prioritize a sound, secure, maintainable implementation and explain anything you could not complete.
-
-## 10. Submission
-
-Please submit your assessment by sharing a link to your personal Git repository. The repository must be set to public to allow our team to access and review your code and commit history.
-
-Once completed, send the repository link to the email that will be communicated to you, within the two-day assessment period.
-
-Please ensure that your repository contains all required source code, documentation, and the complete Git commit history.
-
-Thank you for your time and interest. We wish you all the best with the assessment.git sta
+The prototype runs as a single deployment with logical isolation. Production target — documented but not built here — is one Django instance per country with a central aggregator pulling each country's API over HTTPS with scoped service tokens. See [ARCHITECTURE.md](ARCHITECTURE.md).
